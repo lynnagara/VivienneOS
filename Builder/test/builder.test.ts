@@ -13,7 +13,7 @@ import type { BuildManifest, Obj } from '@vivienneos/builder';
 import { InstallError } from '@vivienneos/builder/system';
 
 // A complete settings file: a copy of the Agent's shipped defaults (the
-// Agent's own tests check those), with paths into this repository.
+// Agent's own tests check those), with paths into this package.
 const DEFAULTS = path.join(import.meta.dirname, 'fixtures', 'settings.json');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vivienneos-builder-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));

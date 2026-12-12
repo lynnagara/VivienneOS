@@ -36,5 +36,5 @@ npm test
 
 The tests need neither root nor a real build.
 `test/fixtures/settings.json` is a copy of the Agent's default settings,
-with paths into this repository: update it when the build settings
+with paths into this package: update it when the build settings
 change.

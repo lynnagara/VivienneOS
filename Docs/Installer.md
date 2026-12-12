@@ -242,4 +242,4 @@ After changing any `src/`, run `npm run typecheck` and `npm test` (Node.js runs 
 
 ## Sharing
 
-Share the repository, never a stick or a backup image of one: those contain personal data, machine IDs and Debian's full system, with its licence obligations. Anyone can build their own stick from them.
+Share the repository, never a stick or a backup image of one: those contain personal data, machine IDs and Debian's full system, with its licence obligations. Anyone can build their own stick from it.

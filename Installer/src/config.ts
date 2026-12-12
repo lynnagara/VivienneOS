@@ -4,7 +4,7 @@ import { GiB, MiB, Validator, absAgainst, isObj } from '@vivienneos/builder';
 import type { Obj } from '@vivienneos/builder';
 
 
-/** This package's folder (the Installer repository). */
+/** This package's folder, Installer/. */
 export const INSTALLER_DIR = path.resolve(import.meta.dirname, '..');
 
 

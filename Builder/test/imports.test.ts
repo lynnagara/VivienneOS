@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, test } from 'node:test';
 
 /**
- * This repository's boundaries. The VivienneOS packages import each other
+ * This package's boundaries. The VivienneOS packages import each other
  * only by name (through package.json "exports"), never by relative path,
  * and only one way: agent -> installer -> builder, agent -> builder.
  */
@@ -75,7 +75,7 @@ describe('package boundaries', () => {
     }
   });
 
-  test('relative imports stay inside this repository', () => {
+  test('relative imports stay inside this package', () => {
     for (const i of all.filter(i => i.spec.startsWith('.'))) {
       const to = path.resolve(ROOT, path.dirname(i.file), i.spec);
       assert.ok(to.startsWith(ROOT + path.sep),
