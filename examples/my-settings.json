@@ -1,0 +1,14 @@
+{
+  "_about": "Example: only the settings that change. Use it with --config Agent/examples/my-settings.json",
+  "packages": {
+    "install": [
+      "systemd-timesyncd", "gnome-shell-extension-desktop-icons-ng",
+      "gnome-shell-extension-apps-menu", "gnome-shell-extension-prefs",
+      "gnome-tweaks", "secrets", "flatpak", "gnome-software-plugin-flatpak",
+      "ufw", "ptyxis", "python3-nautilus",
+      "gnome-mines"
+    ]
+  },
+  "overlay_dir": "overlay",
+  "post_install_script": "post-install.sh"
+}
