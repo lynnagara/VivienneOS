@@ -1,0 +1,27 @@
+{
+  "name": "@vivienneos/installer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Writes a VivienneOS build result out as a tar, ISO, zip, disk image or USB stick",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@vivienneos/builder": "file:../Builder"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "code-divider": "^1.1.1",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
