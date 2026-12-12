@@ -14,7 +14,7 @@ You need a 64-bit x86 Linux PC with Node.js 24 or newer, about 25 GB of free spa
 2. Run the installer with `/dev/` + that name (e.g. `/dev/sdb` if the device is `sdb`):
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/VivienneOS/Installer/main/install.sh | bash -s -- /dev/<sdX>
+   curl -fsSL https://raw.githubusercontent.com/VivienneOS/Agent/main/install.sh | bash -s -- --format usb --device /dev/<sdX>
    ```
 
 3. It asks for your `sudo` password, checks your PC and the stick, then shows the stick and asks you to type its name. The build takes 30–60 minutes.
@@ -43,27 +43,29 @@ It never installs anything on your PC. While it sets up the new system it loop-m
 
 It downloads from Debian (`cdimage.debian.org`, `deb.debian.org`, `security.debian.org`) and Flathub. After a good build only Debian's ISO is left in the build folder, so the next build can skip that download.
 
-### Without cloning this repository
+### Without cloning anything
 
-`install.sh` downloads the installer from GitHub into a hidden temporary folder, installs its npm dependencies there, runs it, and deletes the folder afterwards, also if it fails or you stop it with Ctrl+C. Find the stick's name first (section 2), then:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/VivienneOS/Installer/main/install.sh | bash -s -- /dev/sdX
-```
-
-Everything after `--` goes to the installer, so it takes the same options as in section 3, e.g. `--config my-settings.json` or `--check-config`. It runs in the folder you're in, so relative paths work and the build folder is `./work` there. It uses `sudo` only for building, and reads your answers from the terminal even though the script itself comes through the pipe. `bash <(curl -fsSL …/install.sh) /dev/sdX` works too.
-
-### With a copy of this repository
-
-Once:
+`install.sh` downloads the installer's three parts (the Agent, Builder and Installer repositories) from GitHub into a hidden temporary folder, installs their npm dependencies there, runs it, and deletes the folder afterwards, also if it fails or you stop it with Ctrl+C. Find the stick's name first (section 2), then:
 
 ```bash
-git clone https://github.com/VivienneOS/Installer.git
-cd Installer
-npm ci
+curl -fsSL https://raw.githubusercontent.com/VivienneOS/Agent/main/install.sh | bash -s -- --format usb --device /dev/sdX
 ```
 
-Then run it as in section 3.
+Everything after `--` goes to the installer, so it takes the same options as in section 3, e.g. `--config my-settings.json` or `--check-config`. It runs in the folder you're in, so relative paths work and the build folder is `./work` there. It uses `sudo` only for building, and reads your answers from the terminal even though the script itself comes through the pipe. `bash <(curl -fsSL …/install.sh) --format usb --device /dev/sdX` works too.
+
+The old address, `https://raw.githubusercontent.com/VivienneOS/Installer/main/install.sh`, still works and runs the same script, and a device on its own (`bash -s -- /dev/sdX`) still means `--format usb --device /dev/sdX`.
+
+### With a copy of the repositories
+
+The installer is three repositories, Agent, Builder and Installer, which must sit side by side with those folder names. The VivienneOS repository holds all three (and these docs) as git submodules. Once:
+
+```bash
+git clone --recurse-submodules <the VivienneOS repository's URL> VivienneOS
+cd VivienneOS
+npm run setup
+```
+
+`npm run setup` installs each part's npm dependencies, in order. Then run it as in section 3, from that folder. The commands below are all run from there.
 
 ## 2. Find the stick's name
 
@@ -81,10 +83,10 @@ Use the whole disk (`/dev/sdb`), not a partition (`/dev/sdb1`). If the desktop o
 
 ## 3. Build the stick
 
-From a copy of this repository, replace `/dev/sdX` with the name from section 2:
+From a copy of the repositories (section 1), replace `/dev/sdX` with the name from section 2:
 
 ```bash
-sudo "$(command -v node)" src/run-install.ts /dev/sdX
+sudo "$(command -v node)" Agent/src/cli.ts --format usb --device /dev/sdX
 ```
 
 `"$(command -v node)"` passes the full path to your Node.js, so this works when Node comes from nvm or `/usr/local`, which `sudo` doesn't search.
@@ -114,7 +116,8 @@ Then eject the stick, boot from it (on most PCs a boot menu key at power on, suc
 |---|---|
 | `--config FILE` | Use your own settings file (section 4) |
 | `--iso FILE` | Use a Debian Live GNOME ISO you already have, instead of downloading it (it's still checked) |
-| `--image FILE` | Build an image file of `partitions.image_size` instead of writing a stick, e.g. for a virtual machine |
+| `--format FORMAT` | What to make: `usb` (a stick, with `--device`), `iso`, `img` (a disk image of `partitions.image_size`, e.g. for a virtual machine), `tar` or `zip` (the whole build, e.g. to write out later). Without it: `vivienneos.tar` |
+| `--output FILE` | The file to make, for `iso`, `img`, `tar` and `zip` (default `vivienneos.<format>` here). `--image FILE` still means `--format img --output FILE` |
 | `--workdir DIR` | Build somewhere with more free space (default `./work`). After a good build only Debian's ISO is left in it; keep it so the next build doesn't download it again |
 | `--allow-any-disk` | Accept a target disk that isn't USB or SD |
 | `--check-config` | Check the settings and show the boot menu. Builds nothing, needs no `sudo` |
@@ -126,33 +129,33 @@ Each build starts again from Debian's ISO, so changes go in these files, not on 
 
 | To change | Edit |
 |---|---|
-| Apps from Debian | `packages.install` / `packages.remove` in `vivienneos.json` |
-| Flatpak apps (Flathub) | `flatpak.apps` in `vivienneos.json` |
-| Accounts, passwords, `sudo` | `accounts` in `vivienneos.json` |
-| Computer name, time zone, clock, language, keyboard | `system` in `vivienneos.json` |
-| Boot menu entries, timeout, options | `boot_menu` in `vivienneos.json` |
-| Firewall | `firewall` in `vivienneos.json` |
-| Stick partition sizes | `partitions` in `vivienneos.json` |
-| GNOME defaults: extensions, accent colour, window buttons, pinned apps, keyboard layouts, Ctrl+Alt+T, Ptyxis profile | `assets/dconf/00-vivienneos` and `assets/dconf/10-vivienneos-look` |
-| How Ptyxis shows as "Terminal" (name, icon) | `assets/terminal/vivienneos-terminal-launcher` |
-| Login screen logo | `assets/branding/vivienneos-logo.png` |
-| Wallpaper, account pictures | `assets/branding/` (keep the file names, or change the paths in `vivienneos.json`) |
-| Update scripts on the stick | `assets/scripts/` (`routine-update`, `kernel-update`, `check-boot-image`) |
+| Apps from Debian | `packages.install` / `packages.remove` in `Agent/vivienneos.json` |
+| Flatpak apps (Flathub) | `flatpak.apps` in `Agent/vivienneos.json` |
+| Accounts, passwords, `sudo` | `accounts` in `Agent/vivienneos.json` |
+| Computer name, time zone, clock, language, keyboard | `system` in `Agent/vivienneos.json` |
+| Boot menu entries, timeout, options | `boot_menu` in `Agent/vivienneos.json` |
+| Firewall | `firewall` in `Agent/vivienneos.json` |
+| Stick partition sizes | `partitions` in `Agent/vivienneos.json` |
+| GNOME defaults: extensions, accent colour, window buttons, pinned apps, keyboard layouts, Ctrl+Alt+T, Ptyxis profile | `Builder/assets/dconf/00-vivienneos` and `Builder/assets/dconf/10-vivienneos-look` |
+| How Ptyxis shows as "Terminal" (name, icon) | `Builder/assets/terminal/vivienneos-terminal-launcher` |
+| Login screen logo | `Builder/assets/branding/vivienneos-logo.png` |
+| Wallpaper, account pictures | `Builder/assets/branding/` (keep the file names, or change the paths in `Agent/vivienneos.json`) |
+| Update scripts on the stick | `Builder/assets/scripts/` (`routine-update`, `kernel-update`, `check-boot-image`) |
 | Any other file in the system | A folder set as `overlay_dir`: its contents are copied over the system's `/` |
 | Anything you'd type on the stick | A script set as `post_install_script`: it runs as root inside the new system, after everything else |
-| How the installer works | `src/` (below) |
+| How the installer works | `Agent/src/`, `Builder/src/` and `Installer/src/` (below) |
 
 After any change, check it before building:
 
 ```bash
-node src/run-install.ts --check-config
+node Agent/src/cli.ts --check-config
 ```
 
 **You should see:** `Settings OK.`, a summary, and the boot menu. Otherwise it lists every problem at once.
 
 ### Your own settings file
 
-Instead of editing `vivienneos.json`, you can keep your changes in a file of your own and leave the defaults alone. Only list what changes:
+Instead of editing `Agent/vivienneos.json`, you can keep your changes in a file of your own and leave the defaults alone. Only list what changes:
 
 ```json
 {
@@ -163,8 +166,8 @@ Instead of editing `vivienneos.json`, you can keep your changes in a file of you
 ```
 
 ```bash
-node src/run-install.ts --config my-settings.json --check-config
-sudo "$(command -v node)" src/run-install.ts --config my-settings.json /dev/sdX
+node Agent/src/cli.ts --config my-settings.json --check-config
+sudo "$(command -v node)" Agent/src/cli.ts --config my-settings.json --format usb --device /dev/sdX
 ```
 
 The rules:
@@ -174,11 +177,11 @@ The rules:
 - A misspelt key is an error, so a typo can't silently do nothing.
 - Paths are relative to the settings file.
 
-`examples/` has a starting point: `my-settings.json` (adds a Tetris-like game), `overlay/` (a Firefox policy) and `post-install.sh` (installs a program and makes it the default for text files). Try it with `--config examples/my-settings.json`.
+`Agent/examples/` has a starting point: `my-settings.json` (adds a Tetris-like game), `overlay/` (a Firefox policy) and `post-install.sh` (installs a program and makes it the default for text files). Try it with `--config Agent/examples/my-settings.json`.
 
 ### Settings reference
 
-`node src/run-install.ts --print-config` prints the defaults, which are a good place to see each setting's form.
+`node Agent/src/cli.ts --print-config` prints the defaults, which are a good place to see each setting's form. `node Agent/src/cli.ts --print-config > my-settings.json` is a working start for your own file, wherever you keep it.
 
 | Section | What's in it |
 |---|---|
@@ -193,7 +196,8 @@ The rules:
 | `desktop` | `dconf_defaults` (GNOME default files), `wallpaper` and `login_logo` (PNGs, or `null`), `terminal` (`ptyxis` or `null`; `ptyxis` makes it the default terminal and shows it as "Terminal" with the classic terminal icon), and `files_addon` ("Open in Terminal" and "New Empty File" in the Files right-click menu; needs Ptyxis and `python3-nautilus`) |
 | `overlay_dir` | A folder copied over the system's `/`. Its files become root-owned |
 | `post_install_script` | A script run as root inside the new system after everything else, with internet. Don't install or remove kernels in it |
-| `partitions` | `efi_size`, `live_size`, `persistence_size` (`null` uses the rest of the stick) and `image_size` for `--image`, written like `"512M"` or `"16G"` |
+| `partitions` | `efi_size`, `live_size`, `persistence_size` (`null` uses the rest of the stick) and `image_size` for `--format img`, written like `"512M"` or `"16G"` |
+| `output` | `format` (`tar`, `iso`, `usb`, `img` or `zip`), `path` (the file to make; `null` means `vivienneos.<format>` in the current folder) and `device` (the stick, for `usb`). `--format`, `--output` and `--device` override them |
 
 Boot menu entries have `id`, `title`, `persistence` (`read-write` or `read-only`), and optionally `toram`, `options`, and `advanced` (put the entry in the Advanced options submenu). The installer adds `boot=live components persistence`, `persistence-read-only` and `toram=filesystem.squashfs` itself and refuses them in `options`. At least one entry must be `read-write` without `toram`, because `routine-update` and `kernel-update` only run there.
 
@@ -205,20 +209,20 @@ A copy of the settings is saved on the stick as `/etc/vivienneos/build-config.js
 
 ### What the installer does, in order
 
-Each step is one file in `src/steps/`, numbered as on screen:
+The steps are numbered as on screen. `Agent/src/cli.ts` runs them: the Builder makes the system, and the Installer writes it out.
 
 | Step | File |
 |---|---|
-| 1. Check this PC | `1-check-pc.ts` |
-| 2. Check and confirm the stick | `2-check-target.ts` |
-| 3. Download, verify and unpack Debian | `3-get-debian.ts` |
-| 4. Set up VivienneOS: packages, system, accounts, desktop, branding, your changes, kernel, boot loader | `4-set-up.ts` and `4-set-up/1-…` to `8-…` |
-| 5. Compress the system image | `5-compress.ts` |
-| 6. Partition, copy, read back | `6-write-stick.ts` |
+| 1. Check this PC | `Builder/src/steps/1-check-pc.ts` |
+| 2. Check and confirm the stick (or other output) | `Installer/src/targets/usb.ts` (one file per format), `Installer/src/lib/disk.ts` |
+| 3. Download, verify and unpack Debian | `Builder/src/steps/3-get-debian.ts` |
+| 4. Set up VivienneOS: packages, system, accounts, desktop, branding, your changes, kernel, boot loader | `Builder/src/steps/4-set-up.ts` and `4-set-up/1-…` to `8-…` |
+| 5. Compress the system image | `Builder/src/steps/5-compress.ts` |
+| 6. Partition, copy, read back | `Installer/src/targets/usb.ts`, `Installer/src/lib/stick.ts` |
 
 The stick gets three partitions: `EFI` (FAT32, with Debian's signed shim and GRUB), `LIVE` (ext4, with the kernel, boot image and compressed system) and `persistence` (ext4, where your changes are saved).
 
-After changing `src/`, run `npm run check` (Node.js runs TypeScript without checking it).
+After changing any `src/`, run `npm run typecheck` and `npm test` (Node.js runs TypeScript without checking it). From the VivienneOS folder they run in all three parts.
 
 ## 5. If something goes wrong
 
@@ -238,4 +242,4 @@ After changing `src/`, run `npm run check` (Node.js runs TypeScript without chec
 
 ## Sharing
 
-Share this folder (the Git repository), never a stick or a backup image of one: those contain personal data, machine IDs and Debian's full system, with its licence obligations. Anyone can build their own stick from this folder.
+Share the repositories, never a stick or a backup image of one: those contain personal data, machine IDs and Debian's full system, with its licence obligations. Anyone can build their own stick from them.
