@@ -1,0 +1,11 @@
+node_modules/
+
+# Builds and their outputs, when the agent runs from here
+work/
+*.img
+*.iso
+*.tar
+*.zip
+*.part
+
+.DS_Store

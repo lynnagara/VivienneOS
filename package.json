@@ -1,0 +1,17 @@
+{
+  "name": "vivienneos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VivienneOS: the Agent, Builder and Installer packages and the Docs, as git submodules",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "setup": "npm --prefix Builder ci && npm --prefix Installer ci && npm --prefix Agent ci",
+    "typecheck": "npm --prefix Builder run typecheck && npm --prefix Installer run typecheck && npm --prefix Agent run typecheck",
+    "test": "npm --prefix Builder test && npm --prefix Installer test && npm --prefix Agent test",
+    "check-config": "node Agent/src/cli.ts --check-config"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
