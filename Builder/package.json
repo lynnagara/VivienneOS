@@ -1,0 +1,28 @@
+{
+  "name": "@vivienneos/builder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Builds VivienneOS from Debian Live GNOME: the finished system and its boot files, described by manifest.json",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./system": "./src/system.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "execa": "^10.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "code-divider": "^1.1.1",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

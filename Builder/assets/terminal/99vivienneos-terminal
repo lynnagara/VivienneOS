@@ -1,0 +1,2 @@
+// VivienneOS: keep the "Terminal" launcher in step with Ptyxis updates.
+DPkg::Post-Invoke { "if [ -x /usr/local/sbin/vivienneos-terminal-launcher ]; then /usr/local/sbin/vivienneos-terminal-launcher || true; fi"; };

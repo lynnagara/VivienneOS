@@ -1,0 +1,3 @@
+# VivienneOS login screen (read last, so it overrides Debian's logo)
+[org/gnome/login-screen]
+logo='/usr/share/pixmaps/vivienneos-logo.png'
