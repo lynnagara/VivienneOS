@@ -1,0 +1,143 @@
+{
+  "_about": "A complete settings file for the builder tests: a copy of Agent/vivienneos.json (the shipped defaults), with its paths pointing at this repository's assets.",
+
+  "debian": {
+    "iso_folder": "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/",
+    "iso_name": "debian-live-*-amd64-gnome.iso",
+    "mirror": "http://deb.debian.org/debian",
+    "security_mirror": "http://security.debian.org/debian-security",
+    "suite": "trixie",
+    "components": ["main", "contrib", "non-free", "non-free-firmware"],
+    "upgrade": true
+  },
+
+  "system": {
+    "hostname": "vivienne",
+    "timezone": "America/Los_Angeles",
+    "hardware_clock": "local",
+    "locale": null,
+    "keyboard": { "layout": null, "variant": null }
+  },
+
+  "packages": {
+    "install": [
+      "systemd-timesyncd",
+      "gnome-shell-extension-desktop-icons-ng",
+      "gnome-shell-extension-apps-menu",
+      "gnome-shell-extension-prefs",
+      "gnome-tweaks",
+      "secrets",
+      "flatpak",
+      "gnome-software-plugin-flatpak",
+      "ufw",
+      "ptyxis",
+      "python3-nautilus"
+    ],
+    "no_recommends": ["grub-common"],
+    "remove": [
+      "calamares",
+      "calamares-settings-debian",
+      "unattended-upgrades",
+      "nautilus-extension-gnome-terminal",
+      "gnome-terminal",
+      "gnome-terminal-data"
+    ]
+  },
+
+  "flatpak": {
+    "remotes": [
+      { "name": "flathub", "url": "https://dl.flathub.org/repo/flathub.flatpakrepo" }
+    ],
+    "apps": [
+      "org.videolan.VLC",
+      "org.gnome.Quadrapassel",
+      "org.gnome.Sudoku",
+      "org.gnome.Chess",
+      "org.gnome.Mines"
+    ]
+  },
+
+  "accounts": [
+    {
+      "name": "user",
+      "full_name": "user",
+      "password": "vivi",
+      "sudo": false,
+      "picture": "../../assets/branding/vivi-avatar.png",
+      "force_password_change": false
+    },
+    {
+      "name": "admin",
+      "full_name": "admin",
+      "password": "vivi",
+      "sudo": true,
+      "picture": "../../assets/branding/vivi-avatar-admin.png",
+      "force_password_change": false
+    }
+  ],
+
+  "boot_menu": {
+    "timeout": 5,
+    "default": "vivienneos",
+    "gfxmode": ["1024x768", "auto"],
+    "common_options": ["noeject"],
+    "private_options": ["noresume", "systemd.swap=0", "init_on_alloc=1", "init_on_free=1"],
+    "entries": [
+      { "id": "vivienneos", "title": "VivienneOS",
+        "persistence": "read-write" },
+      { "id": "private", "title": "VivienneOS - Private session (read-only)",
+        "persistence": "read-only" },
+      { "id": "ram", "title": "VivienneOS - Run from RAM",
+        "persistence": "read-write", "toram": true, "advanced": true },
+      { "id": "private-ram", "title": "VivienneOS - Private session, run from RAM",
+        "persistence": "read-only", "toram": true, "advanced": true },
+      { "id": "gpu-off", "title": "VivienneOS - Discrete GPU off",
+        "persistence": "read-write", "options": ["modprobe.blacklist=nouveau"], "advanced": true }
+    ],
+    "firmware_settings": true
+  },
+
+  "nvidia_off_service": true,
+
+  "firewall": {
+    "enabled": true,
+    "incoming": "deny",
+    "outgoing": "allow",
+    "allow_in": [
+      { "proto": "udp", "to": "224.0.0.251", "port": 5353, "comment": "mDNS: printers, casting" },
+      { "proto": "udp", "to": "ff02::fb", "port": 5353, "comment": "mDNS: printers, casting" }
+    ]
+  },
+
+  "desktop": {
+    "dconf_defaults": [
+      "../../assets/dconf/00-vivienneos",
+      "../../assets/dconf/10-vivienneos-look"
+    ],
+    "wallpaper": "../../assets/branding/vivienneos.png",
+    "login_logo": "../../assets/branding/vivienneos-logo.png",
+    "terminal": "ptyxis",
+    "files_addon": true
+  },
+
+  "_fast_install": "A quicker build: removes LibreOffice and Firefox language packs other than en-us and en-gb before updating, and skips Flatpak and its apps. The --fast option turns it on too.",
+  "fast_install": false,
+
+  "overlay_dir": null,
+  "post_install_script": null,
+
+  "_partitions": "For the usb and img outputs: the stick's (or image's) EFI, LIVE and persistence partitions. persistence_size null: the rest of the stick.",
+  "partitions": {
+    "efi_size": "512M",
+    "live_size": "16G",
+    "persistence_size": null,
+    "image_size": "28G"
+  },
+
+  "_output": "Where the finished system goes. format: tar (the default: the whole system in one uncompressed .tar), iso (bootable ISO file), usb (erase a USB stick or SD card and write it), img (disk image file) or zip (the whole system as a zipped folder). path: the file to make for tar, iso, img and zip; null means vivienneos.<format> in the current folder. device: the stick to erase for usb, such as /dev/sdb; it is never guessed. --format, --output and --device change these.",
+  "output": {
+    "format": "tar",
+    "path": null,
+    "device": null
+  }
+}

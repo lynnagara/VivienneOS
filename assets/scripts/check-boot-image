@@ -1,0 +1,10 @@
+#!/bin/bash
+# Checks the boot image on LIVE has live-boot and modules for the running kernel.
+INITRD=/run/live/medium/live/initrd.img
+KVER=$(uname -r)
+LIST=$(lsinitramfs "$INITRD") || { echo "can't read $INITRD"; exit 1; }
+ok=0
+grep -qE 'scripts/live$' <<< "$LIST" && echo "live-boot: OK" || { echo "live-boot: MISSING"; ok=1; }
+grep -q "lib/modules/$KVER/" <<< "$LIST" && echo "modules:   OK" || { echo "modules:   MISSING"; ok=1; }
+[ $ok -eq 0 ] || echo "DON'T REBOOT. Restore the backup: sudo mount -o remount,rw /run/live/medium && sudo cp $INITRD.good $INITRD && sync"
+exit $ok

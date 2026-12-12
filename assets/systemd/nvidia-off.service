@@ -1,0 +1,13 @@
+[Unit]
+Description=Power down the NVIDIA card when nouveau is blocked from the boot menu
+ConditionKernelCommandLine=modprobe.blacklist=nouveau
+After=systemd-udev-settle.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Let every NVIDIA function (graphics, audio, USB-C) sleep, so the card can switch off.
+ExecStart=/bin/sh -c 'for d in /sys/bus/pci/devices/*; do [ "$(cat $d/vendor)" = 0x10de ] && echo auto > $d/power/control; done; true'
+
+[Install]
+WantedBy=multi-user.target

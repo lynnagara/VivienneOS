@@ -1,0 +1,14 @@
+# Start multi-line pastes on a new line
+__paste_newline() {
+  local chunk text=
+  while IFS= read -rs -d '~' chunk; do
+    text+="$chunk~"
+    [[ $text == *$'\e[201~' ]] && break
+  done
+  text=${text%$'\e[201~'}
+  text=${text//$'\r'/$'\n'}
+  [[ -z $READLINE_LINE && $text == *$'\n'* ]] && text=$'\n'$text
+  READLINE_LINE=${READLINE_LINE:0:READLINE_POINT}$text${READLINE_LINE:READLINE_POINT}
+  (( READLINE_POINT += ${#text} ))
+}
+[[ $- == *i* ]] && bind -x '"\e[200~": __paste_newline'

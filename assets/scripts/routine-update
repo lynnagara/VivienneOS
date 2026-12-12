@@ -1,0 +1,124 @@
+#!/bin/bash
+# routine-update - safe package updates for this VivienneOS stick.
+# Run: sudo routine-update  (the installer put it in /usr/local/sbin)
+#
+# Never installs a new kernel: that's kernel-update's job.
+set -e
+
+LIVE=/run/live/medium/live
+LIVE_INITRD=$LIVE/initrd.img
+BACKUP_INITRD=$LIVE/initrd.img.good
+KVER=$(uname -r)
+REPORTED=""
+
+fail() { REPORTED=1; echo -e "\n❌ $*"; exit 1; }
+
+# If the script stops on an error it didn't report itself (for example apt
+# failing), say so: the boot image hasn't been checked yet.
+on_exit() {
+    local rc=$?
+    restore_medium_ro
+    if [ "$rc" -ne 0 ] && [ -z "$REPORTED" ]; then
+        echo -e "\n❌ routine-update stopped unexpectedly (code $rc). The update is incomplete and the boot image wasn't checked."
+        echo "   DON'T REBOOT until you've run: sudo check-boot-image"
+    fi
+}
+
+# check_initrd IMAGE VERSION: live-boot + modules for that kernel.
+# Structural checks only: they don't prove the image boots.
+check_initrd() {
+    local img=$1 ver=$2 bad=0 list
+    list=$(lsinitramfs "$img") || { echo "  can't read $img"; return 1; }
+    grep -qE 'scripts/live$' <<< "$list"     || { echo "  missing: live-boot"; bad=1; }
+    grep -q "lib/modules/$ver/" <<< "$list"  || { echo "  missing: modules for $ver"; bad=1; }
+    return $bad
+}
+
+# --- Safety checks before touching anything ---
+[ "$EUID" -eq 0 ] || { echo "Run with: sudo $(basename "$0")"; exit 1; }
+
+# Keep the PC from sleeping while this runs (re-runs itself under systemd-inhibit).
+if [ -z "$ROUTINE_UPDATE_INHIBITED" ] && command -v systemd-inhibit > /dev/null; then
+    export ROUTINE_UPDATE_INHIBITED=1
+    exec systemd-inhibit --what=sleep:idle:handle-lid-switch --who=routine-update --why="Updating the system" "$0" "$@"
+fi
+
+# The stick's LIVE partition is mounted read-only at boot; this script makes it
+# writable only to change boot files. Make it read-only again however the script
+# exits, so pulling out the stick afterwards can't damage it.
+MEDIUM=/run/live/medium
+MEDIUM_WAS_RO=""
+findmnt -no OPTIONS "$MEDIUM" 2>/dev/null | tr , '\n' | grep -qx ro && MEDIUM_WAS_RO=1
+restore_medium_ro() {
+    [ -n "$MEDIUM_WAS_RO" ] || return 0
+    findmnt -no OPTIONS "$MEDIUM" | tr , '\n' | grep -qx rw || return 0
+    sync
+    mount -o remount,ro "$MEDIUM" 2>/dev/null \
+        || echo "⚠️  Couldn't make $MEDIUM read-only again; it stays writable until you reboot."
+}
+trap on_exit EXIT
+
+grep -qw persistence-read-only /proc/cmdline && fail "Private session: updates would be lost. Reboot into the main VivienneOS boot entry."
+grep -qE '(^| )toram(=| |$)' /proc/cmdline && fail "Running from RAM: the stick's LIVE partition is a copy in RAM, so boot image updates would be lost. Reboot into the main VivienneOS boot entry."
+findmnt -no OPTIONS / | grep -q 'upperdir=/run/live/persistence/' || fail "Saved storage isn't in use, so updates would be lost. Reboot into the main VivienneOS boot entry."
+cmp -s "/boot/vmlinuz-$KVER" "$LIVE/vmlinuz" || fail "The stick has a different kernel than the one running (after kernel-update?). Reboot into the main VivienneOS boot entry first."
+HOLDS=$(apt-mark showhold)
+{ grep -qx "linux-image-$KVER" <<< "$HOLDS" && grep -qx linux-image-amd64 <<< "$HOLDS"; } || fail "Kernel not held. Run: sudo apt-mark hold linux-image-amd64 linux-image-$KVER"
+[ -s "$LIVE_INITRD" ] || fail "Boot image $LIVE_INITRD is missing."
+check_initrd "$BACKUP_INITRD" "$KVER" > /dev/null || fail "Backup boot image $BACKUP_INITRD is missing or failed its checks for $KVER. Fix this before updating."
+
+# --- Remove old kernels left by kernel-update (only the running kernel can boot from the stick) ---
+OLDK=$(dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' 'linux-image-[0-9]*' 2>/dev/null | awk '$1 ~ /^[hi]i/ {print $2}' | grep -vx "linux-image-$KVER" || true)
+if [ -n "$OLDK" ]; then
+    echo -e "\n🗑️  Removing old kernel(s): $OLDK"
+    apt-mark unhold $OLDK > /dev/null
+    apt-get purge -y $OLDK
+    mount -o remount,rw /run/live/medium
+    rm -f "$LIVE"/vmlinuz[0-9]* "$LIVE"/initrd[0-9]*.img "$LIVE"/vmlinuz.prev "$LIVE"/initrd.img.prev
+fi
+
+# Snapshot after removing old kernels: that removal needs no reboot.
+BEFORE=$(md5sum /var/lib/dpkg/status)
+
+# --- Updates ---
+echo -e "\n🔄 1/6: Fetching package lists...";   apt-get update
+echo -e "\n📦 2/6: Upgrading packages...";       apt-get full-upgrade -y
+echo -e "\n🧹 3/6: Removing unused packages..."; apt-get autoremove --purge -y
+echo -e "\n🧽 4/6: Cleaning package cache...";   apt-get clean
+if command -v flatpak > /dev/null; then
+    echo -e "\n📦 5/6: Updating Flatpak apps..."
+    flatpak update -y --noninteractive
+    flatpak uninstall -y --noninteractive --unused
+else
+    echo -e "\n📦 5/6: Flatpak not installed, skipping."
+fi
+
+# --- Verify the boot image the stick actually uses ---
+echo -e "\n🔍 6/6: Checking the boot image..."
+if ! check_initrd "$LIVE_INITRD" "$KVER"; then
+    echo "Restoring the backup boot image..."
+    if mount -o remount,rw /run/live/medium \
+       && cp "$BACKUP_INITRD" "$LIVE_INITRD.tmp" && mv "$LIVE_INITRD.tmp" "$LIVE_INITRD" && sync \
+       && check_initrd "$LIVE_INITRD" "$KVER" > /dev/null; then
+        fail "The new boot image failed its checks, so the backup was restored and passed its checks. It's safe to reboot, but get this looked at before the next update."
+    else
+        fail "The new boot image failed its checks AND restoring the backup failed. DON'T REBOOT: get help first."
+    fi
+fi
+echo "  boot image OK"
+
+# --- Notices ---
+INST=$(dpkg-query -W -f='${Version}' linux-image-amd64 2>/dev/null || true)
+CAND=$(apt-cache policy linux-image-amd64 | awk '/Candidate:/{print $2}')
+if [ -n "$CAND" ] && [ "$INST" != "$CAND" ]; then
+    echo -e "\nℹ️  A newer kernel is waiting (${INST:-none} → $CAND). Make a full backup of the stick, then run: sudo kernel-update"
+fi
+
+if [ -e /run/reboot-required ]; then
+    echo -e "\n🔁 A reboot is needed to finish the update."
+elif [ "$BEFORE" != "$(md5sum /var/lib/dpkg/status)" ]; then
+    echo -e "\n🔁 Packages changed: reboot when convenient, so everything runs the new versions."
+else
+    echo -e "\nNothing to update."
+fi
+echo -e "\n✅ Update finished. Safe to reboot."

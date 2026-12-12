@@ -1,0 +1,29 @@
+# VivienneOS look: accent colour, window buttons, pinned apps, keyboard layouts, terminal. Each account can still change these.
+[org/gnome/desktop/interface]
+accent-color='teal'
+
+[org/gnome/desktop/wm/preferences]
+button-layout='appmenu:minimize,maximize,close'
+
+[org/gnome/shell]
+favorite-apps=['firefox-esr.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Ptyxis.desktop', 'org.videolan.VLC.desktop', 'org.gnome.World.Secrets.desktop', 'org.gnome.Software.desktop']
+
+[org/gnome/settings-daemon/plugins/media-keys]
+custom-keybindings=['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/vivienneos-terminal/']
+
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/vivienneos-terminal]
+name='Terminal'
+command='ptyxis --new-window'
+binding='<Control><Alt>t'
+
+[org/gnome/desktop/input-sources]
+sources=[('xkb', 'us'), ('ibus', 'anthy')]
+
+[org/gnome/Ptyxis]
+default-profile-uuid='56697669656e6e654f53000000000001'
+profile-uuids=['56697669656e6e654f53000000000001']
+interface-style='dark'
+
+[org/gnome/Ptyxis/Profiles/56697669656e6e654f53000000000001]
+label='Vivienne'
+palette='campbell'

@@ -1,0 +1,18 @@
+# VivienneOS defaults. Each account can still change these for itself.
+[org/gnome/shell]
+enabled-extensions=['ding@rastersoft.com', 'apps-menu@gnome-shell-extensions.gcampax.github.com']
+
+[org/gnome/software]
+download-updates=false
+allow-updates=false
+
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/backgrounds/vivienneos/vivienneos.png'
+picture-uri-dark='file:///usr/share/backgrounds/vivienneos/vivienneos.png'
+picture-options='zoom'
+primary-color='#304051'
+
+[org/gnome/desktop/screensaver]
+picture-uri='file:///usr/share/backgrounds/vivienneos/vivienneos.png'
+picture-options='zoom'
+primary-color='#304051'

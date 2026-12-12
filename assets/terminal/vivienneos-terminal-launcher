@@ -1,0 +1,35 @@
+#!/bin/sh
+# VivienneOS: show Ptyxis in the dock and app grid as "Terminal", with the
+# terminal icon. Writes a copy of Ptyxis's own launcher to /usr/local, which
+# GNOME reads first, so Debian's file is never edited. apt runs this after
+# every install or upgrade, so the copy follows Ptyxis updates; if Ptyxis is
+# removed, the copy goes too. Ptyxis's About window still says Ptyxis.
+set -e
+src=/usr/share/applications/org.gnome.Ptyxis.desktop
+dst=/usr/local/share/applications/org.gnome.Ptyxis.desktop
+
+if [ ! -f "$src" ]; then
+  rm -f "$dst"
+  exit 0
+fi
+mkdir -p "${dst%/*}"
+tmp=$(mktemp "$dst.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+
+# Only the [Desktop Entry] part changes, not the "New Window" action:
+# Name becomes Terminal (translated from GenericName), the icon changes,
+# and searching for "Ptyxis" still finds it.
+awk '
+  /^\[/ { main = ($0 == "[Desktop Entry]"); print; if (main) print "Name=Terminal"; next }
+  main && /^Name(\[[^]]*\])?=/ { next }
+  main && /^Icon=/ { print "Icon=vivienneos-terminal"; next }
+  main && /^Keywords=/ { sub(/;?$/, ";Ptyxis;"); print; next }
+  main && /^GenericName\[[^]]*\]=/ { print; n = $0; sub(/^Generic/, "", n); print n; next }
+  { print }
+' "$src" > "$tmp"
+
+if cmp -s "$tmp" "$dst"; then
+  exit 0
+fi
+chmod 644 "$tmp"
+mv "$tmp" "$dst"

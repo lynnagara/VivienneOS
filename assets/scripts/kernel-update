@@ -1,0 +1,153 @@
+#!/bin/bash
+# kernel-update - put the newest Debian kernel on this VivienneOS stick.
+# Run: sudo kernel-update  (the installer put it in /usr/local/sbin)
+#
+# Make a full backup of the stick first: restoring it is the way back if the
+# new kernel doesn't work. The old kernel package is removed by the next run of
+# routine-update, after you've rebooted into the new kernel.
+set -e
+
+LIVE=/run/live/medium/live
+
+REPORTED=""
+INHIBIT_PID=""
+fail() { REPORTED=1; echo -e "\n❌ $*"; exit 1; }
+installed_kernels() { dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' 'linux-image-[0-9]*' 2>/dev/null | awk '$1 ~ /^[hi]i/ {print $2}'; }
+
+# check_initrd IMAGE VERSION: live-boot + modules for that kernel.
+# Structural checks only: they don't prove the image boots.
+check_initrd() {
+    local img=$1 ver=$2 bad=0 list
+    list=$(lsinitramfs "$img") || { echo "  can't read $img"; return 1; }
+    grep -qE 'scripts/live$' <<< "$list"     || { echo "  missing: live-boot"; bad=1; }
+    grep -q "lib/modules/$ver/" <<< "$list"  || { echo "  missing: modules for $ver"; bad=1; }
+    return $bad
+}
+
+# --- Safety checks before touching anything ---
+[ "$EUID" -eq 0 ] || fail "Run with: sudo kernel-update"
+grep -qw persistence-read-only /proc/cmdline && fail "Private session: changes would be lost. Reboot into the main VivienneOS boot entry."
+grep -qE '(^| )toram(=| |$)' /proc/cmdline && fail "Running from RAM: the stick's LIVE partition is a copy in RAM. Reboot into the main VivienneOS boot entry."
+findmnt -no OPTIONS / | grep -q 'upperdir=/run/live/persistence/' || fail "Saved storage isn't in use. Reboot into the main VivienneOS boot entry."
+OLD=$(uname -r)
+cmp -s "/boot/vmlinuz-$OLD" "$LIVE/vmlinuz" || fail "The stick's kernel isn't the one running. Reboot into the main VivienneOS boot entry (and run routine-update) first."
+[ "$(installed_kernels | wc -l)" -eq 1 ] || fail "More than one kernel is installed. Run routine-update first; it removes old kernels."
+check_initrd "$LIVE/initrd.img.good" "$OLD" > /dev/null || fail "Backup boot image $LIVE/initrd.img.good is missing or failed its checks for $OLD. Fix this first."
+
+# The stick's LIVE partition is mounted read-only at boot; this script makes it
+# writable only to change boot files. Make it read-only again however the script
+# exits, so pulling out the stick afterwards can't damage it.
+MEDIUM=/run/live/medium
+MEDIUM_WAS_RO=""
+findmnt -no OPTIONS "$MEDIUM" 2>/dev/null | tr , '\n' | grep -qx ro && MEDIUM_WAS_RO=1
+restore_medium_ro() {
+    [ -n "$MEDIUM_WAS_RO" ] || return 0
+    findmnt -no OPTIONS "$MEDIUM" | tr , '\n' | grep -qx rw || return 0
+    sync
+    mount -o remount,ro "$MEDIUM" 2>/dev/null \
+        || echo "⚠️  Couldn't make $MEDIUM read-only again; it stays writable until you reboot."
+}
+
+echo "Running kernel: $OLD"
+echo "If the new kernel doesn't work, restoring your full backup is the way back."
+read -rp "Have you made a fresh full backup of the stick? Type YES to continue: " a
+[ "$a" = YES ] || fail "Cancelled. Nothing was changed."
+
+# Keep the PC from sleeping from here on.
+if command -v systemd-inhibit > /dev/null; then
+    systemd-inhibit --what=sleep:idle:handle-lid-switch --who=kernel-update --why="Installing a new kernel" sleep infinity &
+    INHIBIT_PID=$!
+fi
+
+# --- Install the new kernel ---
+echo -e "\n📦 1/4: Installing the newest kernel..."
+apt-mark unhold linux-image-amd64 > /dev/null 2>&1 || true
+# However this script exits (success, failure or Ctrl+C), hold the kernel
+# metapackage again, so a later routine-update can't pull in a kernel by itself.
+# If it stopped on an error it didn't report itself, say so.
+on_exit() {
+    local rc=$?
+    apt-mark hold linux-image-amd64 > /dev/null 2>&1 || true
+    [ -n "$INHIBIT_PID" ] && kill "$INHIBIT_PID" 2>/dev/null
+    restore_medium_ro
+    if [ "$rc" -ne 0 ] && [ -z "$REPORTED" ]; then
+        echo -e "\n❌ kernel-update stopped unexpectedly (code $rc). The kernel update is incomplete."
+        echo "   DON'T REBOOT until you've checked that $LIVE/vmlinuz and initrd.img are a matching, working pair."
+    fi
+}
+trap on_exit EXIT
+apt-get update
+apt-get install -y linux-image-amd64
+NEW=$(installed_kernels | sed 's/^linux-image-//' | sort -V | tail -1)
+if [ "$NEW" = "$OLD" ]; then
+    echo -e "\n✅ $OLD is already the newest kernel. Nothing changed."
+    exit 0
+fi
+echo "New kernel: $NEW"
+
+# Try to undo the install if something fails. This isn't a full transaction:
+# it only reports success for the steps it has actually verified.
+rollback() {
+    set +e
+    local removed=1
+    echo -e "\nRemoving the new kernel and putting $OLD's boot files back..."
+    apt-get purge -y "linux-image-$NEW" || removed=0
+    mount -o remount,rw /run/live/medium
+    rm -f "$LIVE"/vmlinuz[0-9]* "$LIVE"/initrd[0-9]*.img "$LIVE"/vmlinuz.new "$LIVE"/initrd.img.new
+    cmp -s "/boot/vmlinuz-$OLD" "$LIVE/vmlinuz" || cp "/boot/vmlinuz-$OLD" "$LIVE/vmlinuz"
+    check_initrd "$LIVE/initrd.img" "$OLD" > /dev/null || cp "$LIVE/initrd.img.good" "$LIVE/initrd.img"
+    sync
+    if ! cmp -s "/boot/vmlinuz-$OLD" "$LIVE/vmlinuz" || ! check_initrd "$LIVE/initrd.img" "$OLD" > /dev/null; then
+        fail "$1 Putting $OLD's boot files back FAILED. DON'T REBOOT: restore your full backup, or get help."
+    fi
+    [ "$removed" -eq 1 ] || fail "$1 The stick's boot files are back to $OLD and passed their checks, but removing the new kernel package failed. Run routine-update after rebooting; it removes it."
+    fail "$1 The new kernel was removed, and the stick's boot files are back to $OLD and passed their checks."
+}
+
+# --- Check the new kernel's boot image ---
+echo -e "\n🔍 2/4: Checking the new boot image..."
+B=/boot/initrd.img-$NEW
+if ! check_initrd "$B" "$NEW"; then
+    echo "Rebuilding it once..."
+    update-initramfs -u -k "$NEW" || true
+    check_initrd "$B" "$NEW" || rollback "The new kernel's boot image failed its checks."
+fi
+echo "  boot image OK"
+
+# --- Put the new kernel on the stick ---
+echo -e "\n💾 3/4: Putting the new kernel on the stick..."
+mount -o remount,rw /run/live/medium
+cp "/boot/vmlinuz-$NEW" "$LIVE/vmlinuz.new" && cp "$B" "$LIVE/initrd.img.new" && sync \
+    && cmp -s "/boot/vmlinuz-$NEW" "$LIVE/vmlinuz.new" && cmp -s "$B" "$LIVE/initrd.img.new" \
+    || rollback "Copying to the stick failed (is LIVE full?)."
+{ mv "$LIVE/vmlinuz.new" "$LIVE/vmlinuz" && mv "$LIVE/initrd.img.new" "$LIVE/initrd.img" && sync; } || true
+if ! cmp -s "/boot/vmlinuz-$NEW" "$LIVE/vmlinuz" || ! cmp -s "$B" "$LIVE/initrd.img"; then
+    cp "/boot/vmlinuz-$OLD" "$LIVE/vmlinuz" ; cp "$LIVE/initrd.img.good" "$LIVE/initrd.img" ; sync
+    rollback "Swapping in the new kernel failed."
+fi
+# Stage the new backup boot image first, so an interrupted copy can't leave a broken one.
+# A failure here doesn't touch the boot files, which are in place and checked:
+# finish the holds, then report it.
+BACKUP_FAILED=""
+if ! { cp "$LIVE/initrd.img" "$LIVE/initrd.img.good.new" && sync && mv "$LIVE/initrd.img.good.new" "$LIVE/initrd.img.good" && sync; }; then
+    rm -f "$LIVE/initrd.img.good.new"
+    BACKUP_FAILED=1
+fi
+rm -f "$LIVE"/vmlinuz[0-9]* "$LIVE"/initrd[0-9]*.img
+
+# --- Holds: keep the new kernel, let routine-update remove the old one ---
+echo -e "\n📌 4/4: Updating kernel holds..."
+apt-mark hold linux-image-amd64 "linux-image-$NEW" > /dev/null
+apt-mark unhold "linux-image-$OLD" > /dev/null
+apt-mark showhold
+
+if [ -n "$BACKUP_FAILED" ] || ! cmp -s "$LIVE/initrd.img" "$LIVE/initrd.img.good"; then
+    fail "The stick boots $NEW and its boot files passed their checks, but saving the backup boot image $LIVE/initrd.img.good FAILED (is LIVE full?). routine-update will refuse to run until it's fixed. Free some space on LIVE, then run: sudo mount -o remount,rw $MEDIUM && sudo cp $LIVE/initrd.img $LIVE/initrd.img.good && sync"
+fi
+
+echo -e "\n✅ The stick now boots $NEW."
+echo "Next:"
+echo "  1. Reboot into the main VivienneOS boot entry, check 'uname -r' shows $NEW, and check Wi-Fi, sound and the display."
+echo "  2. Reboot into the Private session entry and check it starts."
+echo "  3. Back in the main VivienneOS boot entry, run: sudo routine-update  (it removes the old kernel)."
+echo "If something is wrong, restore your full backup."
