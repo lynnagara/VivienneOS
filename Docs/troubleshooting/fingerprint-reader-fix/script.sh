@@ -16,7 +16,7 @@
 #
 # How to run it: as your normal admin account (NOT with sudo), in VivienneOS mode:
 #
-#   bash <(curl -fsSL https://raw.githubusercontent.com/VivienneOS/Docs/refs/heads/main/troubleshooting/fingerprint-reader-fix/script.sh)
+#   bash <(curl -fsSL https://raw.githubusercontent.com/seanpmaxwell/VivienneOS/refs/heads/main/Docs/troubleshooting/fingerprint-reader-fix/script.sh)
 #
 # It is safe to run again: every step skips what is already done.
 

@@ -1,13 +1,13 @@
 #!/bin/bash
 # VivienneOS, without cloning anything.
 #
-#   curl -fsSL https://raw.githubusercontent.com/VivienneOS/Agent/main/install.sh | bash -s -- [OPTIONS]
+#   curl -fsSL https://raw.githubusercontent.com/seanpmaxwell/VivienneOS/main/Agent/install.sh | bash -s -- [OPTIONS]
 #
 #   e.g.  ... | bash                                          vivienneos.tar here
 #         ... | bash -s -- --format usb --device /dev/sdX     write a stick
 #
-# Downloads VivienneOS's three packages (the Agent, Builder and Installer
-# repositories) over HTTPS, side by side, into a hidden temporary folder,
+# Downloads the VivienneOS repository over HTTPS into a hidden temporary
+# folder (its Agent, Builder and Installer packages sit side by side there),
 # runs the agent (Agent/src/cli.ts) with the arguments given after "--"
 # (as root, through sudo, when it builds), then deletes the folder, also
 # if it fails or is stopped with Ctrl+C.
@@ -22,7 +22,7 @@
 # main(), which runs only once bash has read the whole script.
 set -euo pipefail
 
-OWNER="${VIVIENNEOS_OWNER:-VivienneOS}"   # GitHub owner of the three repositories
+OWNER="${VIVIENNEOS_OWNER:-seanpmaxwell}"   # GitHub owner of the repository
 BRANCH="${VIVIENNEOS_BRANCH:-main}"
 # Side by side, with exactly these names: the Agent links to ../Builder and
 # ../Installer, and its settings point at ../Builder/assets.
@@ -71,17 +71,14 @@ main() {
     trap cleanup EXIT
     trap 'exit 130' INT TERM
 
-    # ** Download: one tarball per package ** #
+    # ** Download: one tarball with all the packages ** #
     echo "Downloading VivienneOS ($OWNER, $BRANCH) ..."
     local pkg url
-    for pkg in "${PACKAGES[@]}"; do
-        url="https://github.com/$OWNER/$pkg/archive/refs/heads/$BRANCH.tar.gz"
-        mkdir "$TMP/$pkg"
-        curl -fsSL --proto '=https' --tlsv1.2 "$url" < /dev/null \
-            | tar -xz -C "$TMP/$pkg" --strip-components=1 \
-            || fail "Couldn't download $url"
-    done
-    [ -f "$TMP/$AGENT" ] || fail "The Agent download doesn't contain $AGENT."
+    url="https://github.com/$OWNER/VivienneOS/archive/refs/heads/$BRANCH.tar.gz"
+    curl -fsSL --proto '=https' --tlsv1.2 "$url" < /dev/null \
+        | tar -xz -C "$TMP" --strip-components=1 \
+        || fail "Couldn't download $url"
+    [ -f "$TMP/$AGENT" ] || fail "The download doesn't contain $AGENT."
     # Each package's own dependencies (execa); the packages are linked.
     for pkg in "${PACKAGES[@]}"; do
         (cd "$TMP/$pkg" && "$NPM" ci --omit=dev --no-audit --no-fund --silent < /dev/null) \

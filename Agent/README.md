@@ -3,12 +3,12 @@
 The command you run to build **VivienneOS**, a customised Debian Live GNOME
 system, and write it out as a tar file, an ISO, a zip, a disk image or a
 USB stick. It reads the settings, checks the PC, confirms the target, then
-runs the [Builder](https://github.com/VivienneOS/Builder) and the
-[Installer](https://github.com/VivienneOS/Installer). The user guide is in
-[Docs](https://github.com/VivienneOS/Docs/blob/main/Installer.md).
+runs the [Builder](../Builder) and the
+[Installer](../Installer). The user guide is in
+[Docs](../Docs/Installer.md).
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/VivienneOS/Agent/main/install.sh | bash -s -- --format usb --device /dev/sdX
+curl -fsSL https://raw.githubusercontent.com/seanpmaxwell/VivienneOS/main/Agent/install.sh | bash -s -- --format usb --device /dev/sdX
 ```
 
 Without arguments that builds `vivienneos.tar` in the current folder.

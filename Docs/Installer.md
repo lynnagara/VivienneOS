@@ -14,7 +14,7 @@ You need a 64-bit x86 Linux PC with Node.js 24 or newer, about 25 GB of free spa
 2. Run the installer with `/dev/` + that name (e.g. `/dev/sdb` if the device is `sdb`):
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/VivienneOS/Agent/main/install.sh | bash -s -- --format usb --device /dev/<sdX>
+   curl -fsSL https://raw.githubusercontent.com/seanpmaxwell/VivienneOS/main/Agent/install.sh | bash -s -- --format usb --device /dev/<sdX>
    ```
 
 3. It asks for your `sudo` password, checks your PC and the stick, then shows the stick and asks you to type its name. The build takes 30–60 minutes.
@@ -45,22 +45,22 @@ It downloads from Debian (`cdimage.debian.org`, `deb.debian.org`, `security.debi
 
 ### Without cloning anything
 
-`install.sh` downloads the installer's three parts (the Agent, Builder and Installer repositories) from GitHub into a hidden temporary folder, installs their npm dependencies there, runs it, and deletes the folder afterwards, also if it fails or you stop it with Ctrl+C. Find the stick's name first (section 2), then:
+`install.sh` downloads the VivienneOS repository (with the installer's three parts: Agent, Builder and Installer) from GitHub into a hidden temporary folder, installs their npm dependencies there, runs it, and deletes the folder afterwards, also if it fails or you stop it with Ctrl+C. Find the stick's name first (section 2), then:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/VivienneOS/Agent/main/install.sh | bash -s -- --format usb --device /dev/sdX
+curl -fsSL https://raw.githubusercontent.com/seanpmaxwell/VivienneOS/main/Agent/install.sh | bash -s -- --format usb --device /dev/sdX
 ```
 
 Everything after `--` goes to the installer, so it takes the same options as in section 3, e.g. `--config my-settings.json` or `--check-config`. It runs in the folder you're in, so relative paths work and the build folder is `./work` there. It uses `sudo` only for building, and reads your answers from the terminal even though the script itself comes through the pipe. `bash <(curl -fsSL …/install.sh) --format usb --device /dev/sdX` works too.
 
-The old address, `https://raw.githubusercontent.com/VivienneOS/Installer/main/install.sh`, still works and runs the same script, and a device on its own (`bash -s -- /dev/sdX`) still means `--format usb --device /dev/sdX`.
+A second address, `https://raw.githubusercontent.com/seanpmaxwell/VivienneOS/main/Installer/install.sh`, also works and runs the same script, and a device on its own (`bash -s -- /dev/sdX`) still means `--format usb --device /dev/sdX`.
 
-### With a copy of the repositories
+### With a copy of the repository
 
 The installer is three packages, Agent, Builder and Installer, which must sit side by side with those folder names. The VivienneOS repository holds all three (and these docs). Once:
 
 ```bash
-git clone <the VivienneOS repository's URL> VivienneOS
+git clone https://github.com/seanpmaxwell/VivienneOS.git VivienneOS
 cd VivienneOS
 npm run setup
 ```
@@ -83,7 +83,7 @@ Use the whole disk (`/dev/sdb`), not a partition (`/dev/sdb1`). If the desktop o
 
 ## 3. Build the stick
 
-From a copy of the repositories (section 1), replace `/dev/sdX` with the name from section 2:
+From a copy of the repository (section 1), replace `/dev/sdX` with the name from section 2:
 
 ```bash
 sudo "$(command -v node)" Agent/src/cli.ts --format usb --device /dev/sdX
@@ -242,4 +242,4 @@ After changing any `src/`, run `npm run typecheck` and `npm test` (Node.js runs 
 
 ## Sharing
 
-Share the repositories, never a stick or a backup image of one: those contain personal data, machine IDs and Debian's full system, with its licence obligations. Anyone can build their own stick from them.
+Share the repository, never a stick or a backup image of one: those contain personal data, machine IDs and Debian's full system, with its licence obligations. Anyone can build their own stick from them.

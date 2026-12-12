@@ -1,17 +1,17 @@
 # VivienneOS Installer
 
 Takes a finished **VivienneOS** build (a folder with `manifest.json`, made
-by the [Builder](https://github.com/VivienneOS/Builder)) and writes it out
+by the [Builder](../Builder)) and writes it out
 in one format: `tar`, `iso`, `usb`, `img` or `zip`. It never changes
 what's inside the system. Most people want the
-[Agent](https://github.com/VivienneOS/Agent), which builds and installs in
+[Agent](../Agent), which builds and installs in
 one go.
 
-The old `curl | bash` address still works: `install.sh` here fetches and
+A second `curl | bash` address also works: `install.sh` here fetches and
 runs the Agent's script with the same arguments.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/VivienneOS/Installer/main/install.sh | bash -s -- /dev/sdX
+curl -fsSL https://raw.githubusercontent.com/seanpmaxwell/VivienneOS/main/Installer/install.sh | bash -s -- /dev/sdX
 ```
 
 | | |

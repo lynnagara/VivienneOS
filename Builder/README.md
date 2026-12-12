@@ -6,8 +6,8 @@ matches Debian's signed `SHA256SUMS`), customises it in a chroot, and
 compresses it. It knows nothing about where the result ends up. It leaves
 the finished system in `WORKDIR/build/`, described by `manifest.json`
 (the `BuildResult` contract in `src/build-result.ts`), for the
-[Installer](https://github.com/VivienneOS/Installer) to write out. Most
-people want the [Agent](https://github.com/VivienneOS/Agent), which runs
+[Installer](../Installer) to write out. Most
+people want the [Agent](../Agent), which runs
 both.
 
 | | |

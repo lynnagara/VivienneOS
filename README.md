@@ -19,7 +19,7 @@ On a 64-bit x86 Linux PC with Node.js 24 or newer, about 25 GB free, and
 sudo:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/VivienneOS/Agent/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/seanpmaxwell/VivienneOS/main/Agent/install.sh | bash
 ```
 
 That builds `vivienneos.tar` in the current folder. To write a USB stick
@@ -27,12 +27,12 @@ instead (it shows the stick's size, model and serial, and asks you to type
 its name before erasing anything):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/VivienneOS/Agent/main/install.sh | bash -s -- --format usb --device /dev/sdX
+curl -fsSL https://raw.githubusercontent.com/seanpmaxwell/VivienneOS/main/Agent/install.sh | bash -s -- --format usb --device /dev/sdX
 ```
 
 Everything after `--` is passed to the agent (see [Options](#options)).
-The script downloads the Agent, Builder and Installer repositories over
-HTTPS, side by side, into a hidden temporary folder, installs their
+The script downloads this repository over
+HTTPS into a hidden temporary folder, installs their
 dependencies (`npm ci`), runs the agent (through sudo when it builds;
 `--check-config`, `--print-config` and `--help` need no root), and deletes
 the folder afterwards, also after a failure or Ctrl+C. Your answers are
@@ -40,9 +40,9 @@ read from the terminal even though the script arrives through a pipe. The
 build folder is `./work`: keep it to skip downloading Debian's ISO next
 time.
 
-The old address,
-`https://raw.githubusercontent.com/VivienneOS/Installer/main/install.sh`,
-still works: `Installer/install.sh` fetches and runs the Agent's script
+A second address,
+`https://raw.githubusercontent.com/seanpmaxwell/VivienneOS/main/Installer/install.sh`,
+also works: `Installer/install.sh` fetches and runs the Agent's script
 with the same arguments. A device on its own (`bash -s -- /dev/sdX`)
 still means `--format usb --device /dev/sdX`, and `--image FILE` still
 means `--format img --output FILE`.
@@ -52,7 +52,7 @@ means `--format img --output FILE`.
 Clone this repository, then install each package's dependencies:
 
 ```bash
-git clone <this repository's URL>
+git clone https://github.com/seanpmaxwell/VivienneOS.git
 ```
 
 ```bash
