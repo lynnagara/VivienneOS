@@ -57,10 +57,10 @@ The old address, `https://raw.githubusercontent.com/VivienneOS/Installer/main/in
 
 ### With a copy of the repositories
 
-The installer is three repositories, Agent, Builder and Installer, which must sit side by side with those folder names. The VivienneOS repository holds all three (and these docs) as git submodules. Once:
+The installer is three packages, Agent, Builder and Installer, which must sit side by side with those folder names. The VivienneOS repository holds all three (and these docs). Once:
 
 ```bash
-git clone --recurse-submodules <the VivienneOS repository's URL> VivienneOS
+git clone <the VivienneOS repository's URL> VivienneOS
 cd VivienneOS
 npm run setup
 ```

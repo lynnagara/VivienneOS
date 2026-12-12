@@ -28,7 +28,7 @@ the folder afterwards.
 This package needs Builder and Installer **next to it, with those folder
 names**: it depends on `file:../Builder` and `file:../Installer`, and
 `vivienneos.json` points at `../Builder/assets`. The parent repository,
-which holds all three and Docs as submodules, sets that up (`npm run
+which holds all three and Docs, sets that up (`npm run
 setup` there). By hand: run `npm install` in Builder, then Installer,
 then here.
 

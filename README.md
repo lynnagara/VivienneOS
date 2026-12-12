@@ -4,14 +4,14 @@ Builds **VivienneOS**, a customised Debian Live GNOME system, and writes it
 out as a tar file, an ISO, a zip, a disk image or a USB stick. The user
 guide is in [Docs](Docs/Installer.md).
 
-This repository holds the four VivienneOS repositories as git submodules:
+The repository has four folders:
 
-| Folder | Repository | Job |
-|---|---|---|
-| [`Agent/`](Agent) | `VivienneOS/Agent` | The command you run: reads the settings, checks the PC, confirms the target, then runs builder → installer. Owns `vivienneos.json`, `install.sh` and `examples/`. |
-| [`Builder/`](Builder) | `VivienneOS/Builder` | Makes the modified OS, and nothing about where it ends up. Owns the build steps, the build sections of the settings, and `assets/`. |
-| [`Installer/`](Installer) | `VivienneOS/Installer` | Writes a finished build out in one output format, and never changes what's inside the OS. Owns the output formats, the stick logic, and the `partitions` and `output` settings. |
-| [`Docs/`](Docs) | `VivienneOS/Docs` | The user documentation. |
+| Folder | Job |
+|---|---|
+| [`Agent/`](Agent) | The command you run: reads the settings, checks the PC, confirms the target, then runs builder → installer. Owns `vivienneos.json`, `install.sh` and `examples/`. |
+| [`Builder/`](Builder) | Makes the modified OS, and nothing about where it ends up. Owns the build steps, the build sections of the settings, and `assets/`. |
+| [`Installer/`](Installer) | Writes a finished build out in one output format, and never changes what's inside the OS. Owns the output formats, the stick logic, and the `partitions` and `output` settings. |
+| [`Docs/`](Docs) | The user documentation. |
 
 ## Quick start
 
@@ -49,19 +49,17 @@ means `--format img --output FILE`.
 
 ## From a clone
 
-Clone this repository with its submodules, then install each package's
-dependencies:
+Clone this repository, then install each package's dependencies:
 
 ```bash
-git clone --recurse-submodules <this repository's URL>
+git clone <this repository's URL>
 ```
 
 ```bash
 npm run setup
 ```
 
-(Already cloned without `--recurse-submodules`? Run
-`git submodule update --init`.) Then run the agent from this folder:
+Then run the agent from this folder:
 
 ```bash
 sudo "$(command -v node)" Agent/src/cli.ts --format iso
@@ -213,6 +211,3 @@ and need neither root nor a real build. They cover the settings merge and
 checks, option parsing, the `tar` and `zip` outputs against a small fake
 build, the `iso`/`usb`/`img` checks, and each package's import
 boundaries.
-
-A change to a package is committed in its own repository first; then
-commit the submodule's new commit here (`git add Agent`).
