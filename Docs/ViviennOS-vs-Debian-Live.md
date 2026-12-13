@@ -6,7 +6,6 @@ VivienneOS is built from the Debian 13 (trixie) Live GNOME ISO. These are the di
 
 - **Saving changes:** Debian Live forgets everything at every reboot. VivienneOS saves all changes on the stick.
 - **Stick layout:** Debian Live is the ISO written as it is. VivienneOS has three partitions: `VivienneOS` (EFI, 512 MB), `LIVE` (the system, 16 GB) and `persistence` (your changes, the rest of the stick).
-- **Firmware:** Debian Live boots on BIOS and UEFI PCs. VivienneOS boots on UEFI only, with Secure Boot on.P
 - **Boot menu:** Debian Live has live and installer entries. VivienneOS has:
   - **VivienneOS** (the default): saves changes.
   - **Private session (read-only):** forgets everything at shutdown, keeps off the PC's swap and wipes memory.
