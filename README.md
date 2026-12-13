@@ -1,8 +1,6 @@
 # VivienneOS
 
-Builds **VivienneOS**, a customised Debian Live GNOME system, and writes it
-out as a tar file, an ISO, a zip, a disk image or a USB stick. The user
-guide is in [Docs](Docs/Installer.md).
+A stable, portable, Debian-live variant which offers both persistent and read-only boot options. Useful both as a daily-driver and for OpSec related tasks.
 
 The repository has four folders:
 
