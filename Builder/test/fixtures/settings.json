@@ -1,5 +1,5 @@
 {
-  "_about": "A complete settings file for the builder tests: a copy of Agent/vivienneos.json (the shipped defaults), with its paths pointing at this repository's assets.",
+  "_about": "A complete settings file for the builder tests: a copy of Agent/vivienneos.json (the shipped defaults), with its paths pointing at this package's assets.",
 
   "debian": {
     "iso_folder": "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/",

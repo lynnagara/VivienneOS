@@ -10,10 +10,10 @@ import {
   renderGrubCfg, resolveBuildPaths, validateBuildConfig,
 } from '@vivienneos/builder';
 import type { BuildManifest, Obj } from '@vivienneos/builder';
-import { InstallError } from '@vivienneos/builder/system';
+import { Chroot, InstallError } from '@vivienneos/builder/system';
 
 // A complete settings file: a copy of the Agent's shipped defaults (the
-// Agent's own tests check those), with paths into this repository.
+// Agent's own tests check those), with paths into this package.
 const DEFAULTS = path.join(import.meta.dirname, 'fixtures', 'settings.json');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vivienneos-builder-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -194,4 +194,38 @@ describe('readBuildResult', () => {
     fs.rmSync(path.join(dir, 'live', 'vmlinuz'));
     assert.throws(() => readBuildResult(dir), /incomplete.*\n.*vmlinuz/);
   });
+});
+
+
+// ========================================================================= //
+//                                  CHROOT                                   //
+// ========================================================================= //
+
+describe('chroot DNS', () => {
+  test('the host\'s current resolv.conf is copied in, never through a link',
+    () => {
+      const root = path.join(tmp, 'chroot');
+      const resolv = path.join(root, 'etc', 'resolv.conf');
+      const host = path.join(tmp, 'host-resolv.conf');
+      const outside = path.join(tmp, 'outside.conf');
+      fs.mkdirSync(path.dirname(resolv), { recursive: true });
+      // A package made it a symlink: writing through it would change a
+      // file outside the system.
+      fs.writeFileSync(outside, 'nameserver 127.0.0.53\n');
+      fs.symlinkSync(outside, resolv);
+      const ch = new Chroot(root);
+
+      fs.writeFileSync(host, 'nameserver 192.0.2.1\n');
+      ch.useHostDns(host);
+      assert.ok(!fs.lstatSync(resolv).isSymbolicLink());
+      assert.equal(fs.readFileSync(resolv, 'utf8'), 'nameserver 192.0.2.1\n');
+      assert.equal(fs.readFileSync(outside, 'utf8'),
+        'nameserver 127.0.0.53\n');
+
+      // A VPN connects during the build: the next command uses its DNS.
+      fs.writeFileSync(host, 'nameserver 198.51.100.1\n');
+      ch.useHostDns(host);
+      assert.equal(fs.readFileSync(resolv, 'utf8'),
+        'nameserver 198.51.100.1\n');
+    });
 });

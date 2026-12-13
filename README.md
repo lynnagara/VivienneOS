@@ -32,7 +32,7 @@ curl -fsSL https://raw.githubusercontent.com/seanpmaxwell/VivienneOS/main/Agent/
 
 Everything after `--` is passed to the agent (see [Options](#options)).
 The script downloads this repository over
-HTTPS into a hidden temporary folder, installs their
+HTTPS into a hidden temporary folder, installs the packages'
 dependencies (`npm ci`), runs the agent (through sudo when it builds;
 `--check-config`, `--print-config` and `--help` need no root), and deletes
 the folder afterwards, also after a failure or Ctrl+C. Your answers are
@@ -98,7 +98,7 @@ builder's `BuildResult` contract and the shared host helpers in
 `@vivienneos/builder/system`: running commands, mounting, the single
 clean-up list that Ctrl+C unwinds, and the chroot that formats the stick's
 ext4 with the new system's own tools. It never uses the build steps. Each
-repository's `test/imports.test.ts` enforces its side of these rules.
+package's `test/imports.test.ts` enforces its side of these rules.
 
 ### The build result
 

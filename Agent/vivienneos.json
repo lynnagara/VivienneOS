@@ -1,5 +1,5 @@
 {
-  "_about": "VivienneOS default settings. A config file passed with --config only needs the keys it changes: objects merge, lists replace. Keys starting with _ are comments. Paths are relative to this file (the built-in pictures and settings are in the Builder repository, ../Builder/assets).",
+  "_about": "VivienneOS default settings. A config file passed with --config only needs the keys it changes: objects merge, lists replace. Keys starting with _ are comments. Paths are relative to this file (the built-in pictures and settings are in the Builder package, ../Builder/assets).",
 
   "debian": {
     "iso_folder": "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/",
