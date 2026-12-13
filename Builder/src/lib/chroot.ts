@@ -151,6 +151,8 @@ const ENV = [
 export class Chroot {
   readonly root: string;
   private undos: (() => Promise<void>)[] = [];
+  /** Entered with `full`: commands use the host's DNS settings. */
+  private network = false;
   private resolvBackup: string | null = null;
 
   constructor(root: string) {
@@ -176,13 +178,15 @@ export class Chroot {
     if (!full) {
       return;
     }
-    // Network: the host's resolv.conf, restored afterwards.
+    // Network: the host's resolv.conf, kept current (useHostDns) and
+    // replaced by the system's own when leaving.
     const resolv = r('etc/resolv.conf');
     if (fs.existsSync(resolv) || isLink(resolv)) {
       this.resolvBackup = resolv + '.vivienneos';
       fs.renameSync(resolv, this.resolvBackup);
     }
-    fs.copyFileSync('/etc/resolv.conf', resolv);
+    this.network = true;
+    this.useHostDns();
     // No services start while packages install.
     fs.writeFileSync(r('usr/sbin/policy-rc.d'), '#!/bin/sh\nexit 101\n',
       { mode: 0o755 });
@@ -193,11 +197,15 @@ export class Chroot {
     for (const f of ['usr/sbin/policy-rc.d', '.live-build']) {
       fs.rmSync(this.path(f), { force: true });
     }
-    const resolv = this.path('etc/resolv.conf');
-    if (this.resolvBackup !== null) {
+    // The host's copy never stays in the system, even if it had none.
+    if (this.network) {
+      const resolv = this.path('etc/resolv.conf');
       fs.rmSync(resolv, { force: true });
-      fs.renameSync(this.resolvBackup, resolv);
-      this.resolvBackup = null;
+      if (this.resolvBackup !== null) {
+        fs.renameSync(this.resolvBackup, resolv);
+        this.resolvBackup = null;
+      }
+      this.network = false;
     }
     while (this.undos.length > 0) {
       await this.undos.pop()!();
@@ -211,9 +219,25 @@ export class Chroot {
   }
 
   /**
+   * Copy the host's current DNS settings in. Done before every command,
+   * not only when entering: during a long build a VPN connecting, or a
+   * new network, rewrites the host's /etc/resolv.conf, and a stale copy
+   * then stops every download. Whatever is there is replaced, never
+   * followed: a package may have made it a symlink.
+   */
+  useHostDns(hostFile = '/etc/resolv.conf'): void {
+    const resolv = this.path('etc/resolv.conf');
+    fs.rmSync(resolv, { force: true });
+    fs.copyFileSync(hostFile, resolv);
+  }
+
+  /**
    * Run a shell command inside, output to the terminal.
    */
   async sh(script: string): Promise<void> {
+    if (this.network) {
+      this.useHostDns();
+    }
     await run('chroot', [this.root, 'env', '-i', ...ENV, 'sh', '-ec',
       script]);
   }
@@ -222,6 +246,9 @@ export class Chroot {
    * Run a shell command inside and return its output.
    */
   async read(script: string): Promise<string> {
+    if (this.network) {
+      this.useHostDns();
+    }
     return read('chroot', [this.root, 'env', '-i', ...ENV, 'sh', '-ec',
       script]);
   }
