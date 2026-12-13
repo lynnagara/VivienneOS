@@ -47,6 +47,8 @@ with the same arguments. A device on its own (`bash -s -- /dev/sdX`)
 still means `--format usb --device /dev/sdX`, and `--image FILE` still
 means `--format img --output FILE`.
 
+<p align="center">· · ·</p>
+
 ## From a clone
 
 Clone this repository, then install each package's dependencies:
@@ -126,6 +128,8 @@ only the output knows. So the builder writes it with a placeholder, and
 each output fills it in. After a successful run, the agent deletes
 everything in the work folder except Debian's ISO.
 
+<p align="center">· · ·</p>
+
 ## Settings
 
 [`Agent/vivienneos.json`](Agent/vivienneos.json) holds the defaults. Your
@@ -147,6 +151,8 @@ Where the result goes is the `output` section:
 current folder). `device` is the stick to erase, for `usb` only. Command
 line options override the file.
 
+<p align="center">· · ·</p>
+
 ## Output formats
 
 | `format` | Result | Notes |
@@ -159,6 +165,8 @@ line options override the file.
 
 Output files are never overwritten: they're written as `FILE.part` and
 renamed when complete.
+
+<p align="center">· · ·</p>
 
 ## Options
 
@@ -188,11 +196,15 @@ sudo "$(command -v node)" Builder/src/cli.ts --config Agent/vivienneos.json --co
 node Installer/src/cli.ts --build work/build --format iso --output vivienneos.iso
 ```
 
+<p align="center">· · ·</p>
+
 ## Containers
 
 The build needs loop devices, and `usb` needs the stick itself. In a
 container, that means a rootful, privileged one with `/dev/loop-control`;
 otherwise run it on the host.
+
+<p align="center">· · ·</p>
 
 ## Development
 
