@@ -74,6 +74,8 @@ on `file:../Builder`, and the default settings point at
 they run as TypeScript, and Node.js won't run TypeScript from inside
 `node_modules` (it does through the links that `file:` makes).
 
+<p align="center">· · ·</p>
+
 ## Architecture
 
 Each package has one job. They run as TypeScript directly (Node 24+, no
