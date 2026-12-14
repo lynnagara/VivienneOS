@@ -201,6 +201,7 @@ node Installer/src/cli.ts --build work/build --format iso --output vivienneos.is
 | [`Builder/`](Builder) | Builds the operating system. Contains the build steps, build settings and `assets/`. |
 | [`Installer/`](Installer) | Writes a finished build without modifying the OS. Handles output formats, disk operations and the `partitions` and `output` settings. |
 | [`Docs/`](Docs) | User documentation. |
+| [`dev/`](dev/README.md) | Optional Docker Compose environment for building and testing VivienneOS. |
 
 ### Architecture
 

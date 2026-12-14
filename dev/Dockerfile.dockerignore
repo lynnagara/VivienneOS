@@ -1,0 +1,9 @@
+*
+!Builder/
+!Installer/
+!Agent/
+!package.json
+!dev/
+**/node_modules
+**/*.img
+**/*.iso

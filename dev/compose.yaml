@@ -1,0 +1,48 @@
+name: vivienneos
+
+services:
+  builder:
+    platform: linux/amd64
+    build:
+      context: ..
+      dockerfile: dev/Dockerfile
+      target: builder
+    privileged: true
+    init: true
+    volumes:
+      - work:/work
+      - disk:/disk
+    command:
+      - sh
+      - -euc
+      - |
+        if [ -f /disk/vivienneos.img ]; then
+          echo "Reusing the existing VivienneOS disk."
+          exit 0
+        fi
+
+        # Expose the loop partitions created by sfdisk inside Docker.
+        mount -t devtmpfs devtmpfs /dev
+        mkdir -p /dev/pts
+        mount -t devpts devpts /dev/pts
+        exec node Agent/src/cli.ts --fast --format img \
+          --workdir /work --output /disk/vivienneos.img
+
+  vm:
+    build:
+      context: ..
+      dockerfile: dev/Dockerfile
+      target: vm
+    depends_on:
+      builder:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:6080:6080"
+    volumes:
+      - disk:/disk
+    init: true
+    stop_grace_period: 60s
+
+volumes:
+  work:
+  disk:
